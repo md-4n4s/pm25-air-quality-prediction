@@ -1,0 +1,11 @@
+.idea/
+.venv/
+__pycache__/
+*.pyc
+*.csv
+!results.csv
+*.db
+*.xlsx
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
