@@ -73,7 +73,7 @@ for index, station in stations.iterrows():
 
     safe_name = re.sub(r"[^A-Za-z0-9_-]+", "_", station_name).strip("_")
 
-    filename = f"{location_id}_{safe_name}_weather.csv"
+    filename = f"{location_id}_{safe_name}_weather.zip"
 
     output_path = OUTPUT_FOLDER / filename
 
