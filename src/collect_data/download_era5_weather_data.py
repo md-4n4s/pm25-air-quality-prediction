@@ -11,7 +11,7 @@ import pandas as pd
 
 INPUT_FILE = "openaq_selected_candidate_stations.csv"
 
-OUTPUT_FOLDER = Path(__file__).resolve().parents[2] / "data" / "raw"
+OUTPUT_FOLDER = Path(__file__).resolve().parents[2] / "data" / "raw" / "weather_data"
 
 START_DATE = "2025-06-24"
 END_DATE = "2026-11-01"
