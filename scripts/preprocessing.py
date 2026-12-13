@@ -29,7 +29,7 @@ def main():
 
     df = clean_data(df)
 
-    df.to_csv("../data/preprocessed/clean_data/clean_data.csv", index=False)
+    df.to_csv("../data/processed/clean_data/clean_data.csv", index=False)
 
     predict_1h_data = drop_rows_by_missing(df, ["pm25_target_1h"])
     predict_1h_data = drop_cols(predict_1h_data, ["pm25_target_24h"])
@@ -43,13 +43,13 @@ def main():
     train_1h, test_1h = split_data(predict_1h_data)
     train_24h, test_24h = split_data(predict_24h_data)
 
-    train_1h.to_csv("../data/preprocessed/predict_1h_data/train_data.csv", index=False)
-    test_1h.to_csv("../data/preprocessed/predict_1h_data/test_data.csv", index=False)
+    train_1h.to_csv("../data/processed/predict_1h_data/train_data.csv", index=False)
+    test_1h.to_csv("../data/processed/predict_1h_data/test_data.csv", index=False)
 
     train_24h.to_csv(
-        "../data/preprocessed/predict_24h_data/train_data.csv", index=False
+        "../data/processed/predict_24h_data/train_data.csv", index=False
     )
-    test_24h.to_csv("../data/preprocessed/predict_24h_data/test_data.csv", index=False)
+    test_24h.to_csv("../data/processed/predict_24h_data/test_data.csv", index=False)
 
     p1d = one_hot_encoding(p1d, nominal_categories)
     p1d = cyclic_encoding(p1d,cycling_categories)
@@ -62,17 +62,17 @@ def main():
     train_24h, test_24h = split_data(p24d)
 
     train_1h.to_csv(
-        "../data/preprocessed/predict_1h_data/encoded/train_data.csv", index=False
+        "../data/processed/predict_1h_data/encoded/train_data.csv", index=False
     )
     test_1h.to_csv(
-        "../data/preprocessed/predict_1h_data/encoded/test_data.csv", index=False
+        "../data/processed/predict_1h_data/encoded/test_data.csv", index=False
     )
 
     train_24h.to_csv(
-        "../data/preprocessed/predict_24h_data/encoded/train_data.csv", index=False
+        "../data/processed/predict_24h_data/encoded/train_data.csv", index=False
     )
     test_24h.to_csv(
-        "../data/preprocessed/predict_24h_data/encoded/test_data.csv", index=False
+        "../data/processed/predict_24h_data/encoded/test_data.csv", index=False
     )
 
 
