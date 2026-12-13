@@ -5,22 +5,22 @@ import pandas as pd
 def create_rolling_statistics_features(df: pd.DataFrame) -> pd.DataFrame:
     """Create rolling PM2.5 statistics from past measurements.
 
-        Adds seven features, calculated separately for each sensor: the mean over
-        3, 6, 12 and 24 hours, and the standard deviation, maximum and minimum over
-        24 hours. The windows end just before the current row (`closed="left"`), so
-        only earlier measurements are used and there is no future-data leakage.
+    Adds seven features, calculated separately for each sensor: the mean over
+    3, 6, 12 and 24 hours, and the standard deviation, maximum and minimum over
+    24 hours. The windows end just before the current row (`closed="left"`), so
+    only earlier measurements are used and there is no future-data leakage.
 
-        A value is calculated only when the window holds a minimum number of
-        readings: 1 of 3 hours for the 3-hour mean, 3 of 6 for the 6-hour mean,
-        6 of 12 for the 12-hour mean, and 12 of 24 for the 24-hour features.
-        Otherwise, the value is missing (NaN).
+    A value is calculated only when the window holds a minimum number of
+    readings: 1 of 3 hours for the 3-hour mean, 3 of 6 for the 6-hour mean,
+    6 of 12 for the 12-hour mean, and 12 of 24 for the 24-hour features.
+    Otherwise, the value is missing (NaN).
 
-        Args:
-            df (pd.DataFrame): Data with `sensor_id`, `datetime_local` and `pm25`.
+    Args:
+        df (pd.DataFrame): Data with `sensor_id`, `datetime_local` and `pm25`.
 
-        Returns:
-            pd.DataFrame: A new DataFrame, sorted by `sensor_id` and
-            `datetime_local`, with the seven rolling statistics columns added.
+    Returns:
+        pd.DataFrame: A new DataFrame, sorted by `sensor_id` and
+        `datetime_local`, with the seven rolling statistics columns added.
     """
     df = df.sort_values(["sensor_id", "datetime_local"]).reset_index(drop=True)
 
@@ -41,7 +41,8 @@ def create_rolling_statistics_features(df: pd.DataFrame) -> pd.DataFrame:
 
         for sensor_id, group in df.groupby("sensor_id", sort=False):
             historical_pm25 = pd.Series(
-                group["pm25"].to_numpy(), index=pd.DatetimeIndex(group["datetime_local"])
+                group["pm25"].to_numpy(),
+                index=pd.DatetimeIndex(group["datetime_local"]),
             )
 
             rolling_values = historical_pm25.rolling(

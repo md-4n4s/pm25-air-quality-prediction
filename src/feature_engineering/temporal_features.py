@@ -5,7 +5,8 @@ def create_temporal_features(df: pd.DataFrame) -> pd.DataFrame:
     """Create the local-time features used for modeling.
 
     Converts `datetime_utc` to Pakistan local time (Asia/Karachi), creates
-    `month`, `hour_of_day`, `day_of_week` and `day_of_month` from it.
+    `month`, `hour_of_day`, `day_of_week`, `day_of_month`, `season`, and
+    `weekend_indicator` from it.
     The input DataFrame is modified in place.
 
     Args:
