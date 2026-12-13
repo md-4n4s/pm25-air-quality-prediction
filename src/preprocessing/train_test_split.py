@@ -20,14 +20,14 @@ def split_data(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     Returns:
         Tuple[pd.DataFrame, pd.DataFrame]: The training set and the test set.
     """
-    df = df.sort_values(["datetime_utc", "sensor_id"]).reset_index(drop=True)
+    df = df.sort_values(["datetime_utc"]).reset_index(drop=True)
 
     train_start = "2025-06-24"
     test_start = "2026-06-24"
 
     train_df = df[(df["datetime_utc"] >= train_start) & (df["datetime_utc"] < test_start)]
 
-    test_df = df[[df["datetime_utc"] >= test_start]].copy()
+    test_df = df[df["datetime_utc"] >= test_start].copy()
 
     train_df = drop_cols(train_df, ["datetime_utc", "datetime_local"])
     test_df = drop_cols(test_df, ["datetime_utc", "datetime_local"])
