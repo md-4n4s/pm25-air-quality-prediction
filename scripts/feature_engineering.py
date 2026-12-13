@@ -25,7 +25,7 @@ def main():
 
     df = create_useful_features(df)
 
-    df.to_csv("../data/final_features.csv")
+    df.to_csv("../data/features/final_features.csv")
 
 
 if __name__ == "__main__":
