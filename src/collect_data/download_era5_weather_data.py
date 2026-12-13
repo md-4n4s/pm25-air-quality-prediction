@@ -9,7 +9,7 @@ import pandas as pd
 # SETTINGS
 # -----------------------------
 
-INPUT_FILE = "openaq_selected_candidate_stations.csv"
+INPUT_FILE = "data_information/openaq_selected_candidate_stations.csv"
 
 OUTPUT_FOLDER = Path(__file__).resolve().parents[2] / "data" / "raw" / "weather_data"
 

@@ -135,7 +135,7 @@ for i, location in enumerate(locations, start=1):
 # 4. Save inventory
 df = pd.DataFrame(inventory)
 
-df.to_csv("pakistan_openaq_station_inventory.csv", index=False)
+df.to_csv("data_information/pakistan_openaq_station_inventory.csv", index=False)
 
 print("\nInventory completed!")
 print(f"Total inventory records: {len(df)}")

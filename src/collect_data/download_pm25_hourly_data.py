@@ -17,7 +17,7 @@ START_DATE = "2025-06-24T00:00:00Z"
 END_DATE = "2026-11-02T00:00:00Z"
 
 # Load the 15 selected stations
-stations = pd.read_csv("openaq_selected_candidate_stations.csv")
+stations = pd.read_csv("data_information/openaq_selected_candidate_stations.csv")
 
 headers = {"X-API-Key": API_KEY}
 
