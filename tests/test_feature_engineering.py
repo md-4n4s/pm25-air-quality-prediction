@@ -7,6 +7,7 @@ Run from the project root:
 All tests use small synthetic data, so they run in a few seconds and need no
 real files. The data is hourly and starts on Tuesday 2025-06-24 00:00 UTC.
 """
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -41,10 +42,25 @@ ROLLING_COLUMNS = [
     "pm25_roll_min_24h",
 ]
 EXPECTED_FINAL_COLUMNS = (
-    ["sensor_id", "datetime_utc", "datetime_local", "pm25", "precipitation",
-     "station_name", "month", "hour_of_day", "day_of_week", "day_of_month",
-     "season", "weekend_indicator", "pm25_target_1h", "pm25_target_24h",
-     "pm25_trend", "city", "rain_indicator"]
+    [
+        "sensor_id",
+        "datetime_utc",
+        "datetime_local",
+        "pm25",
+        "precipitation",
+        "station_name",
+        "month",
+        "hour_of_day",
+        "day_of_week",
+        "day_of_month",
+        "season",
+        "weekend_indicator",
+        "pm25_target_1h",
+        "pm25_target_24h",
+        "pm25_trend",
+        "city",
+        "rain_indicator",
+    ]
     + LAG_COLUMNS
     + ROLLING_COLUMNS
 )
@@ -62,7 +78,9 @@ def make_df(n_hours=48, sensors=(1, 2), pm25=None, station="Model Town"):
     """
     frames = []
     for sensor in sensors:
-        values = np.arange(n_hours) + 1000 * sensor if pm25 is None else np.asarray(pm25)
+        values = (
+            np.arange(n_hours) + 1000 * sensor if pm25 is None else np.asarray(pm25)
+        )
         n = len(values)
         frames.append(
             pd.DataFrame(
@@ -94,13 +112,20 @@ def drop_hours(df, sensor, hours):
 
 def at(df, sensor, hour, column):
     """Value of `column` for one sensor at START + `hour` hours."""
-    row = df[(df["sensor_id"] == sensor) & (df["datetime_utc"] == START + pd.Timedelta(hours=hour))]
+    row = df[
+        (df["sensor_id"] == sensor)
+        & (df["datetime_utc"] == START + pd.Timedelta(hours=hour))
+    ]
     assert len(row) == 1, f"expected exactly one row for sensor {sensor} at hour {hour}"
     return row[column].iloc[0]
 
 
 def sensor_rows(df, sensor):
-    return df[df["sensor_id"] == sensor].sort_values("datetime_local").reset_index(drop=True)
+    return (
+        df[df["sensor_id"] == sensor]
+        .sort_values("datetime_local")
+        .reset_index(drop=True)
+    )
 
 
 def run_pipeline(df):
@@ -120,7 +145,11 @@ class TestTemporalFeatures:
     def test_uses_pakistan_local_time(self):
         # 18:59 UTC is 23:59 local; 19:00 UTC is already midnight of the next day locally
         df = pd.DataFrame(
-            {"datetime_utc": pd.to_datetime(["2025-06-24 18:59", "2025-06-24 19:00"], utc=True)}
+            {
+                "datetime_utc": pd.to_datetime(
+                    ["2025-06-24 18:59", "2025-06-24 19:00"], utc=True
+                )
+            }
         )
         df = create_temporal_features(df)
         assert df["hour_of_day"].tolist() == [23, 0]
@@ -128,35 +157,51 @@ class TestTemporalFeatures:
         assert df["day_of_week"].tolist() == ["Tuesday", "Wednesday"]
 
     def test_month_changes_at_local_midnight(self):
-        df = pd.DataFrame({"datetime_utc": pd.to_datetime(["2025-12-31 19:00"], utc=True)})
+        df = pd.DataFrame(
+            {"datetime_utc": pd.to_datetime(["2025-12-31 19:00"], utc=True)}
+        )
         df = create_temporal_features(df)
         assert df["month"].iloc[0] == 1
         assert df["day_of_month"].iloc[0] == 1
 
     def test_local_column_has_karachi_timezone(self):
-        df = pd.DataFrame({"datetime_utc": pd.to_datetime(["2025-06-24 00:00"], utc=True)})
+        df = pd.DataFrame(
+            {"datetime_utc": pd.to_datetime(["2025-06-24 00:00"], utc=True)}
+        )
         df = create_temporal_features(df)
         assert str(df["datetime_local"].dt.tz) == "Asia/Karachi"
 
     def test_keeps_datetime_columns_for_later_steps(self):
         # Targets, lags, rolling and trend all need these columns
-        df = pd.DataFrame({"datetime_utc": pd.to_datetime(["2025-06-24 00:00"], utc=True)})
+        df = pd.DataFrame(
+            {"datetime_utc": pd.to_datetime(["2025-06-24 00:00"], utc=True)}
+        )
         df = create_temporal_features(df)
         assert "datetime_utc" in df.columns
         assert "datetime_local" in df.columns
 
     def test_modifies_the_original_dataframe(self):
-        df = pd.DataFrame({"datetime_utc": pd.to_datetime(["2025-06-24 00:00"], utc=True)})
+        df = pd.DataFrame(
+            {"datetime_utc": pd.to_datetime(["2025-06-24 00:00"], utc=True)}
+        )
         create_temporal_features(df)  # result not assigned on purpose
         assert "month" in df.columns
 
     @pytest.mark.parametrize(
         "month, season",
         [
-            (12, "Winter"), (1, "Winter"), (2, "Winter"),
-            (3, "Spring"), (4, "Spring"),
-            (5, "Summer"), (6, "Summer"), (7, "Summer"), (8, "Summer"),
-            (9, "Autumn"), (10, "Autumn"), (11, "Autumn"),
+            (12, "Winter"),
+            (1, "Winter"),
+            (2, "Winter"),
+            (3, "Spring"),
+            (4, "Spring"),
+            (5, "Summer"),
+            (6, "Summer"),
+            (7, "Summer"),
+            (8, "Summer"),
+            (9, "Autumn"),
+            (10, "Autumn"),
+            (11, "Autumn"),
         ],
     )
     def test_season_grouping(self, month, season):
@@ -169,7 +214,13 @@ class TestTemporalFeatures:
         df = create_temporal_features(pd.DataFrame({"datetime_utc": times}))
         df = create_weekend_indicator_feature(df)
         assert df["day_of_week"].tolist() == [
-            "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+            "Sunday",
         ]
         assert df["weekend_indicator"].tolist() == [0, 0, 0, 0, 0, 1, 1]
 
@@ -189,7 +240,9 @@ class TestTargets:
         df = create_target(with_local(make_df(n_hours=60)))
         for sensor in (1, 2):
             s = sensor_rows(df, sensor)
-            assert s["pm25_target_24h"].iloc[:-24].tolist() == s["pm25"].iloc[24:].tolist()
+            assert (
+                s["pm25_target_24h"].iloc[:-24].tolist() == s["pm25"].iloc[24:].tolist()
+            )
             assert s["pm25_target_24h"].iloc[-24:].isna().all()
 
     def test_missing_hour_gives_missing_target_not_a_shifted_value(self):
@@ -207,9 +260,13 @@ class TestTargets:
 
     def test_does_not_change_row_count_and_sorts_data(self):
         raw = make_df()
-        df = create_target(with_local(raw.sample(frac=1, random_state=0)))  # shuffled input
+        df = create_target(
+            with_local(raw.sample(frac=1, random_state=0))
+        )  # shuffled input
         assert len(df) == len(raw)
-        assert df.equals(df.sort_values(["sensor_id", "datetime_local"]).reset_index(drop=True))
+        assert df.equals(
+            df.sort_values(["sensor_id", "datetime_local"]).reset_index(drop=True)
+        )
 
 
 # ----------------------------------------------------------------------------
@@ -255,18 +312,24 @@ class TestRollingStatistics:
     def test_current_value_is_not_included_in_the_window(self):
         values = [10.0] * 60
         values[30] = 1000.0  # spike at hour 30
-        df = create_rolling_statistics_features(with_local(make_df(pm25=values, sensors=(1,))))
+        df = create_rolling_statistics_features(
+            with_local(make_df(pm25=values, sensors=(1,)))
+        )
         assert at(df, 1, 30, "pm25_roll_mean_3h") == 10.0  # spike itself excluded
         assert at(df, 1, 31, "pm25_roll_mean_3h") == pytest.approx((10 + 10 + 1000) / 3)
 
     def test_window_values(self):
         df = create_rolling_statistics_features(with_local(make_df()))
         # Sensor 1 has pm25 = 1000 + hour. At hour 24 the 24h window holds hours 0-23.
-        assert at(df, 1, 10, "pm25_roll_mean_3h") == pytest.approx(1008.0)  # hours 7, 8, 9
+        assert at(df, 1, 10, "pm25_roll_mean_3h") == pytest.approx(
+            1008.0
+        )  # hours 7, 8, 9
         assert at(df, 1, 24, "pm25_roll_mean_24h") == pytest.approx(1011.5)
         assert at(df, 1, 24, "pm25_roll_max_24h") == 1023.0
         assert at(df, 1, 24, "pm25_roll_min_24h") == 1000.0
-        assert at(df, 1, 24, "pm25_roll_std_24h") == pytest.approx(np.std(np.arange(24), ddof=1))
+        assert at(df, 1, 24, "pm25_roll_std_24h") == pytest.approx(
+            np.std(np.arange(24), ddof=1)
+        )
 
     @pytest.mark.parametrize(
         "columns, last_missing_hour",
@@ -275,7 +338,12 @@ class TestRollingStatistics:
             (["pm25_roll_mean_6h"], 2),  # needs 3 readings
             (["pm25_roll_mean_12h"], 5),  # needs 6 readings
             (
-                ["pm25_roll_mean_24h", "pm25_roll_std_24h", "pm25_roll_max_24h", "pm25_roll_min_24h"],
+                [
+                    "pm25_roll_mean_24h",
+                    "pm25_roll_std_24h",
+                    "pm25_roll_max_24h",
+                    "pm25_roll_min_24h",
+                ],
                 11,  # needs 12 readings
             ),
         ],
@@ -297,7 +365,9 @@ class TestRollingStatistics:
 
     def test_sensors_are_calculated_separately(self):
         df = create_rolling_statistics_features(with_local(make_df()))
-        assert pd.isna(at(df, 2, 0, "pm25_roll_mean_3h"))  # no history, despite sensor 1 data
+        assert pd.isna(
+            at(df, 2, 0, "pm25_roll_mean_3h")
+        )  # no history, despite sensor 1 data
         assert at(df, 2, 24, "pm25_roll_max_24h") == 2023.0
         assert at(df, 2, 24, "pm25_roll_min_24h") == 2000.0
 
@@ -356,7 +426,9 @@ class TestTrendFeature:
         np.testing.assert_array_equal(df["pm25_trend"].to_numpy(), np.array(expected))
 
     def test_missing_earlier_value_gives_missing_trend(self):
-        df = drop_hours(make_df(sensors=(1,), pm25=list(range(10))), sensor=1, hours=[1])
+        df = drop_hours(
+            make_df(sensors=(1,), pm25=list(range(10))), sensor=1, hours=[1]
+        )
         df = create_pm25_trend_feature(with_local(df))
         assert pd.isna(at(df, 1, 4, "pm25_trend"))  # needs hour 1
         assert not pd.isna(at(df, 1, 5, "pm25_trend"))
@@ -399,8 +471,15 @@ class TestPipeline:
     def test_features_without_gaps_have_no_missing_values(self):
         df = run_pipeline(make_df(n_hours=60))
         complete = [
-            "month", "hour_of_day", "day_of_week", "day_of_month", "season",
-            "weekend_indicator", "city", "rain_indicator", "datetime_local",
+            "month",
+            "hour_of_day",
+            "day_of_week",
+            "day_of_month",
+            "season",
+            "weekend_indicator",
+            "city",
+            "rain_indicator",
+            "datetime_local",
         ]
         assert not df[complete].isna().any().any()
 
