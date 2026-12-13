@@ -34,7 +34,7 @@ def clean_data(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def drop_cols(df: pd.DataFrame, cols: list) -> pd.DataFrame:
+def drop_cols(df: pd.DataFrame, cols: list[str]) -> pd.DataFrame:
     """Drop the given columns.
 
     Args:
