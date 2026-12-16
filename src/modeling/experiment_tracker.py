@@ -11,7 +11,7 @@ def save_experiment(result: dict[str, Any], file: str):
 
     Parameters:
         result (dict[str, Any]): Dictionary containing experiment metrics and model details.
-        file (str, optional): File path to save experiment results. 
+        file (str, optional): File path to save experiment results.
     Returns:
         None
     """

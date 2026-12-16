@@ -1,6 +1,6 @@
 import pandas as pd
 
-from src.preprocessing.data_cleaning import clean_data, drop_rows_by_missing, drop_cols
+from src.preprocessing.data_cleaning import clean_data, drop_cols, drop_rows_by_missing
 from src.preprocessing.encode_data import (
     cyclic_encoding,
     cyclic_encoding_day_of_month,
@@ -46,16 +46,14 @@ def main():
     train_1h.to_csv("../data/processed/predict_1h_data/train_data.csv", index=False)
     test_1h.to_csv("../data/processed/predict_1h_data/test_data.csv", index=False)
 
-    train_24h.to_csv(
-        "../data/processed/predict_24h_data/train_data.csv", index=False
-    )
+    train_24h.to_csv("../data/processed/predict_24h_data/train_data.csv", index=False)
     test_24h.to_csv("../data/processed/predict_24h_data/test_data.csv", index=False)
 
     p1d = one_hot_encoding(p1d, nominal_categories)
-    p1d = cyclic_encoding(p1d,cycling_categories)
+    p1d = cyclic_encoding(p1d, cycling_categories)
     p1d = cyclic_encoding_day_of_month(p1d)
     p24d = one_hot_encoding(p24d, nominal_categories)
-    p24d = cyclic_encoding(p24d,cycling_categories)
+    p24d = cyclic_encoding(p24d, cycling_categories)
     p24d = cyclic_encoding_day_of_month(p24d)
 
     train_1h, test_1h = split_data(p1d)

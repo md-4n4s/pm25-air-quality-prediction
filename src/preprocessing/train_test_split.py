@@ -25,7 +25,9 @@ def split_data(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     train_start = "2025-06-24"
     test_start = "2026-06-24"
 
-    train_df = df[(df["datetime_utc"] >= train_start) & (df["datetime_utc"] < test_start)]
+    train_df = df[
+        (df["datetime_utc"] >= train_start) & (df["datetime_utc"] < test_start)
+    ]
 
     test_df = df[df["datetime_utc"] >= test_start].copy()
 

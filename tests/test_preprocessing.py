@@ -11,6 +11,7 @@ functions, so they also check that the two stages work together.
 The synthetic data starts on 2026-06-21 00:00 UTC and lasts 7 days, so it
 crosses the train/test split date (2026-06-24) used in `split_data`.
 """
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -67,7 +68,8 @@ SENSOR_STATIONS = {1: "Model Town", 2: "Urban Resource Center"}  # Lahore, Karac
 # ----------------------------------------------------------------------------
 def make_raw(n_hours=N_HOURS, sensors=(1, 2)):
     """Raw hourly data like the merged dataset. Sensor 1 has pm25 = 1000 + hour,
-    sensor 2 has 2000 + hour, so values from different sensors are easy to tell apart."""
+    sensor 2 has 2000 + hour, so values from different sensors are easy to tell apart.
+    """
     frames = []
     for sensor in sensors:
         frames.append(
@@ -136,10 +138,14 @@ def run_preprocessing(df):
         "clean": df,
         "data_1h": predict_1h_data,
         "data_24h": predict_24h_data,
-        "train_1h": train_1h, "test_1h": test_1h,
-        "train_24h": train_24h, "test_24h": test_24h,
-        "enc_train_1h": enc_train_1h, "enc_test_1h": enc_test_1h,
-        "enc_train_24h": enc_train_24h, "enc_test_24h": enc_test_24h,
+        "train_1h": train_1h,
+        "test_1h": test_1h,
+        "train_24h": train_24h,
+        "test_24h": test_24h,
+        "enc_train_1h": enc_train_1h,
+        "enc_test_1h": enc_test_1h,
+        "enc_train_24h": enc_train_24h,
+        "enc_test_24h": enc_test_24h,
     }
 
 
@@ -151,7 +157,9 @@ def lag_frame(n_hours=30, sensors=(1,)):
         d = pd.DataFrame(
             {
                 "sensor_id": sensor,
-                "datetime_local": pd.date_range("2026-01-05", periods=n_hours, freq="h", tz="Asia/Karachi"),
+                "datetime_local": pd.date_range(
+                    "2026-01-05", periods=n_hours, freq="h", tz="Asia/Karachi"
+                ),
             }
         )
         d["day_of_week"] = d["datetime_local"].dt.day_name()
@@ -169,7 +177,9 @@ def column_frame(columns, n_hours=20, sensors=(1,)):
         d = pd.DataFrame(
             {
                 "sensor_id": sensor,
-                "datetime_local": pd.date_range("2026-01-05", periods=n_hours, freq="h", tz="Asia/Karachi"),
+                "datetime_local": pd.date_range(
+                    "2026-01-05", periods=n_hours, freq="h", tz="Asia/Karachi"
+                ),
             }
         )
         for column in columns:
@@ -199,7 +209,11 @@ class TestDropHelpers:
     def test_drop_rows_by_missing_checks_only_the_given_columns(self):
         df = pd.DataFrame({"a": [1.0, np.nan, 3.0, 4.0], "b": [1.0, 2.0, np.nan, 4.0]})
         out = drop_rows_by_missing(df, ["a"])
-        assert out.index.tolist() == [0, 2, 3]  # row 2 has NaN in b, but b is not checked
+        assert out.index.tolist() == [
+            0,
+            2,
+            3,
+        ]  # row 2 has NaN in b, but b is not checked
 
     def test_drop_rows_with_missing_features_resets_the_index(self):
         df = pd.DataFrame({c: [1.0, 2.0, 3.0] for c in FEATURE_COLUMNS})
@@ -223,7 +237,9 @@ class TestHistoricalRollingMean:
         out = historical_rolling_mean(pd.Series([1.0, 2.0, 3.0]), pd.Series(times))
         assert np.isnan(out[0])  # nothing earlier
         assert out[1] == 1.0  # only the first value
-        assert out[2] == pytest.approx(1.5)  # mean of the first two, not including itself
+        assert out[2] == pytest.approx(
+            1.5
+        )  # mean of the first two, not including itself
 
     def test_window_is_30_days(self):
         times = pd.to_datetime(["2026-01-01", "2026-02-10", "2026-02-11"], utc=True)
@@ -254,7 +270,9 @@ class TestLagMissingValues:
         assert out.loc[10, "pm25_lag_1h"] == 109.0  # forward fill (limit of one row)
         # Row 11: no earlier row with the same weekday and hour, so the sensor-level mean
         # of earlier values is used (rows 0-9 plus the forward-filled row 10)
-        assert out.loc[11, "pm25_lag_1h"] == pytest.approx(np.mean(list(range(100, 110)) + [109]))
+        assert out.loc[11, "pm25_lag_1h"] == pytest.approx(
+            np.mean(list(range(100, 110)) + [109])
+        )
 
     def test_same_weekday_and_hour_is_used_first(self):
         # Every day has the same pattern: lag value = hour * 10 (15 days of hourly data)
@@ -285,8 +303,13 @@ class TestLagMissingValues:
         df.loc[[10, 11, 20], "pm25_lag_2h"] = np.nan
         out = handle_lag_features_missing(df)
         observed = df["pm25_lag_2h"].notna()
-        assert out.loc[observed, "pm25_lag_2h"].tolist() == df.loc[observed, "pm25_lag_2h"].tolist()
-        assert out["pm25_lag_1h"].tolist() == df["pm25_lag_1h"].tolist()  # other columns untouched
+        assert (
+            out.loc[observed, "pm25_lag_2h"].tolist()
+            == df.loc[observed, "pm25_lag_2h"].tolist()
+        )
+        assert (
+            out["pm25_lag_1h"].tolist() == df["pm25_lag_1h"].tolist()
+        )  # other columns untouched
 
     def test_filled_values_do_not_depend_on_later_rows(self):
         df = lag_frame(n_hours=40)
@@ -300,7 +323,9 @@ class TestLagMissingValues:
     def test_output_is_sorted_by_sensor_and_time(self):
         df = lag_frame(sensors=(1, 2)).sample(frac=1, random_state=1)
         out = handle_lag_features_missing(df)
-        assert out.equals(out.sort_values(["sensor_id", "datetime_local"]).reset_index(drop=True))
+        assert out.equals(
+            out.sort_values(["sensor_id", "datetime_local"]).reset_index(drop=True)
+        )
 
 
 # ----------------------------------------------------------------------------
@@ -311,7 +336,9 @@ class TestRollingAndTrendMissingValues:
         df = column_frame(ROLLING_COLUMNS)
         df.loc[8, ROLLING_COLUMNS] = np.nan
         out = handle_rolling_statistics_missing(df)
-        assert (out.loc[8, ROLLING_COLUMNS] == 107.0).all()  # value of row 7 (sensor 1 starts at 100)
+        assert (
+            out.loc[8, ROLLING_COLUMNS] == 107.0
+        ).all()  # value of row 7 (sensor 1 starts at 100)
 
     def test_rolling_only_one_row_of_a_longer_gap_is_filled(self):
         df = column_frame(ROLLING_COLUMNS)
@@ -371,24 +398,37 @@ class TestCleanData:
         # Rows with a missing target are removed later, when the two datasets are built
         out = clean_data(engineered.copy())
         assert out["pm25_target_1h"].isna().sum() == 2  # last hour of each sensor
-        assert out["pm25_target_24h"].isna().sum() == 2 * 24  # last 24 hours of each sensor
+        assert (
+            out["pm25_target_24h"].isna().sum() == 2 * 24
+        )  # last 24 hours of each sensor
 
     def test_keeps_datetime_columns_and_engineered_columns(self, engineered):
         out = clean_data(engineered.copy())
-        for column in ["datetime_utc", "datetime_local", "city", "season", "rain_indicator", "weekend_indicator"]:
+        for column in [
+            "datetime_utc",
+            "datetime_local",
+            "city",
+            "season",
+            "rain_indicator",
+            "weekend_indicator",
+        ]:
             assert column in out.columns
 
     def test_output_is_sorted_and_index_is_reset(self, engineered):
         out = clean_data(engineered.copy())
         assert out.index.equals(pd.RangeIndex(len(out)))
-        assert out.equals(out.sort_values(["sensor_id", "datetime_local"]).reset_index(drop=True))
+        assert out.equals(
+            out.sort_values(["sensor_id", "datetime_local"]).reset_index(drop=True)
+        )
 
     def test_single_missing_hour_does_not_lose_rows(self):
         # One hour missing for sensor 1: every affected lag/trend value is a single gap,
         # so forward fill repairs it. The fills must run before any row is dropped.
         df = engineer(drop_hours(make_raw(), sensor=1, hours=[100]))
         out = clean_data(df)
-        assert (out["sensor_id"] == 1).sum() == (N_HOURS - 24) - 1  # only the missing hour itself
+        assert (out["sensor_id"] == 1).sum() == (
+            N_HOURS - 24
+        ) - 1  # only the missing hour itself
         assert (out["sensor_id"] == 2).sum() == N_HOURS - 24
         assert not out[FEATURE_COLUMNS].isna().any().any()
 
@@ -414,7 +454,9 @@ class TestCleanData:
         b = clean_data(engineer(changed))
 
         assert a[["sensor_id", "datetime_utc"]].equals(b[["sensor_id", "datetime_utc"]])
-        pd.testing.assert_frame_equal(a[LAG_COLUMNS + ROLLING_COLUMNS], b[LAG_COLUMNS + ROLLING_COLUMNS])
+        pd.testing.assert_frame_equal(
+            a[LAG_COLUMNS + ROLLING_COLUMNS], b[LAG_COLUMNS + ROLLING_COLUMNS]
+        )
 
 
 # ----------------------------------------------------------------------------
@@ -439,7 +481,11 @@ class TestOneHotEncoding:
 
     def test_values_are_zero_or_one_with_exactly_one_per_variable(self):
         out = one_hot_encoding(self.make_df(), ["sensor_id", "season"])
-        assert set(np.unique(out[["sensor_id_1", "sensor_id_2", "season_Summer", "season_Winter"]])) == {0.0, 1.0}
+        assert set(
+            np.unique(
+                out[["sensor_id_1", "sensor_id_2", "season_Summer", "season_Winter"]]
+            )
+        ) == {0.0, 1.0}
         assert (out[["sensor_id_1", "sensor_id_2"]].sum(axis=1) == 1).all()
         assert (out[["season_Summer", "season_Winter"]].sum(axis=1) == 1).all()
 
@@ -460,7 +506,9 @@ class TestOneHotEncoding:
 
 class TestCyclicEncoding:
     def test_creates_sin_and_cos_and_removes_originals(self):
-        df = pd.DataFrame({"month": [1, 6, 12], "hour_of_day": [0, 12, 23], "pm25": [1.0, 2.0, 3.0]})
+        df = pd.DataFrame(
+            {"month": [1, 6, 12], "hour_of_day": [0, 12, 23], "pm25": [1.0, 2.0, 3.0]}
+        )
         out = cyclic_encoding(df, CYCLING_CATEGORIES)
         assert sorted(out.columns) == sorted(
             ["pm25", "month_sin", "month_cos", "hour_of_day_sin", "hour_of_day_cos"]
@@ -476,14 +524,18 @@ class TestCyclicEncoding:
     def test_hour_23_is_next_to_hour_0(self):
         df = pd.DataFrame({"hour_of_day": [0, 23, 12]})
         out = cyclic_encoding(df, {"hour_of_day": 24})
-        point = lambda i: out.loc[i, ["hour_of_day_sin", "hour_of_day_cos"]].to_numpy(dtype=float)
+        point = lambda i: out.loc[i, ["hour_of_day_sin", "hour_of_day_cos"]].to_numpy(
+            dtype=float
+        )
         assert np.linalg.norm(point(0) - point(1)) < np.linalg.norm(point(0) - point(2))
 
     def test_december_is_as_close_to_january_as_january_is_to_february(self):
         df = pd.DataFrame({"month": [12, 1, 2]})
         out = cyclic_encoding(df, {"month": 12})
         point = lambda i: out.loc[i, ["month_sin", "month_cos"]].to_numpy(dtype=float)
-        assert np.linalg.norm(point(0) - point(1)) == pytest.approx(np.linalg.norm(point(1) - point(2)))
+        assert np.linalg.norm(point(0) - point(1)) == pytest.approx(
+            np.linalg.norm(point(1) - point(2))
+        )
 
 
 class TestDayOfMonthEncoding:
@@ -492,7 +544,9 @@ class TestDayOfMonthEncoding:
         return pd.DataFrame({"datetime_local": local, "day_of_month": local.day})
 
     def test_first_day_of_every_month_is_the_start_of_the_cycle(self):
-        out = cyclic_encoding_day_of_month(self.make_df(["2026-01-01", "2026-02-01", "2026-03-01"]))
+        out = cyclic_encoding_day_of_month(
+            self.make_df(["2026-01-01", "2026-02-01", "2026-03-01"])
+        )
         assert out["day_of_month_sin"].to_numpy() == pytest.approx(0.0)
         assert out["day_of_month_cos"].to_numpy() == pytest.approx(1.0)
 
@@ -502,8 +556,12 @@ class TestDayOfMonthEncoding:
         assert out["day_of_month_cos"].iloc[0] == pytest.approx(-1.0)
         # Last day of February vs last day of January: both are one step before the cycle ends
         out = cyclic_encoding_day_of_month(self.make_df(["2026-02-28", "2026-01-31"]))
-        assert out["day_of_month_sin"].iloc[0] == pytest.approx(np.sin(2 * np.pi * 27 / 28))
-        assert out["day_of_month_sin"].iloc[1] == pytest.approx(np.sin(2 * np.pi * 30 / 31))
+        assert out["day_of_month_sin"].iloc[0] == pytest.approx(
+            np.sin(2 * np.pi * 27 / 28)
+        )
+        assert out["day_of_month_sin"].iloc[1] == pytest.approx(
+            np.sin(2 * np.pi * 30 / 31)
+        )
 
     def test_removes_the_integer_column(self):
         out = cyclic_encoding_day_of_month(self.make_df(["2026-01-10"]))
@@ -600,7 +658,13 @@ class TestPipeline:
         for name in ["data_1h", "train_1h", "test_1h", "enc_train_1h", "enc_test_1h"]:
             assert "pm25_target_1h" in results[name].columns
             assert "pm25_target_24h" not in results[name].columns
-        for name in ["data_24h", "train_24h", "test_24h", "enc_train_24h", "enc_test_24h"]:
+        for name in [
+            "data_24h",
+            "train_24h",
+            "test_24h",
+            "enc_train_24h",
+            "enc_test_24h",
+        ]:
             assert "pm25_target_24h" in results[name].columns
             assert "pm25_target_1h" not in results[name].columns
 
@@ -620,13 +684,19 @@ class TestPipeline:
         assert (len(results["train_24h"]), len(results["test_24h"])) == (2 * 48, 2 * 72)
 
     def test_every_row_goes_to_train_or_test(self, results):
-        assert len(results["train_1h"]) + len(results["test_1h"]) == len(results["data_1h"])
-        assert len(results["train_24h"]) + len(results["test_24h"]) == len(results["data_24h"])
+        assert len(results["train_1h"]) + len(results["test_1h"]) == len(
+            results["data_1h"]
+        )
+        assert len(results["train_24h"]) + len(results["test_24h"]) == len(
+            results["data_24h"]
+        )
 
     def test_test_set_comes_after_the_training_set(self, engineered):
         # Mark every row with its hour number, then check the split respects time
         marked = engineered.copy()
-        marked["hour_number"] = ((marked["datetime_utc"] - START) / pd.Timedelta(hours=1)).astype(int)
+        marked["hour_number"] = (
+            (marked["datetime_utc"] - START) / pd.Timedelta(hours=1)
+        ).astype(int)
         out = run_preprocessing(marked)
         for task in ["1h", "24h"]:
             train, test = out[f"train_{task}"], out[f"test_{task}"]
@@ -634,19 +704,31 @@ class TestPipeline:
 
     def test_plain_datasets_keep_the_categorical_columns(self, results):
         for name in ["train_1h", "test_1h", "train_24h", "test_24h"]:
-            for column in NOMINAL_CATEGORIES + list(CYCLING_CATEGORIES) + ["day_of_month"]:
+            for column in (
+                NOMINAL_CATEGORIES + list(CYCLING_CATEGORIES) + ["day_of_month"]
+            ):
                 assert column in results[name].columns
 
     def test_encoded_datasets_have_no_original_categorical_columns(self, results):
         for name in ["enc_train_1h", "enc_test_1h", "enc_train_24h", "enc_test_24h"]:
-            for column in NOMINAL_CATEGORIES + list(CYCLING_CATEGORIES) + ["day_of_month"]:
+            for column in (
+                NOMINAL_CATEGORIES + list(CYCLING_CATEGORIES) + ["day_of_month"]
+            ):
                 assert column not in results[name].columns
 
     def test_encoded_datasets_have_the_expected_new_columns(self, results):
         expected = [
-            "sensor_id_1", "sensor_id_2", "city_Lahore", "city_Karachi", "season_Summer",
-            "month_sin", "month_cos", "hour_of_day_sin", "hour_of_day_cos",
-            "day_of_month_sin", "day_of_month_cos",
+            "sensor_id_1",
+            "sensor_id_2",
+            "city_Lahore",
+            "city_Karachi",
+            "season_Summer",
+            "month_sin",
+            "month_cos",
+            "hour_of_day_sin",
+            "hour_of_day_cos",
+            "day_of_month_sin",
+            "day_of_month_cos",
         ]
         for name in ["enc_train_1h", "enc_test_1h", "enc_train_24h", "enc_test_24h"]:
             columns = results[name].columns
@@ -658,7 +740,10 @@ class TestPipeline:
     def test_train_and_test_have_identical_columns(self, results):
         for task in ["1h", "24h"]:
             for prefix in ["", "enc_"]:
-                train, test = results[f"{prefix}train_{task}"], results[f"{prefix}test_{task}"]
+                train, test = (
+                    results[f"{prefix}train_{task}"],
+                    results[f"{prefix}test_{task}"],
+                )
                 assert list(train.columns) == list(test.columns)
 
     def test_no_missing_values_and_no_datetime_columns_in_final_data(self, results):
@@ -679,7 +764,9 @@ class TestPipeline:
             encoded = results[f"enc_train_{task}"]["pm25"].to_numpy()
             assert plain.tolist() == encoded.tolist()
 
-    def test_works_when_the_input_is_read_from_a_csv_file(self, engineered, results, tmp_path):
+    def test_works_when_the_input_is_read_from_a_csv_file(
+        self, engineered, results, tmp_path
+    ):
         # The main script reads the feature engineering output from a CSV file
         path = tmp_path / "final_features.csv"
         engineered.to_csv(path, index=False)
