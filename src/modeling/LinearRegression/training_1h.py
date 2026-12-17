@@ -6,10 +6,12 @@ from sklearn.preprocessing import PowerTransformer, StandardScaler
 
 from src.modeling.experiment_tracker import save_experiment
 from src.modeling.training_utils import (
+    SCALING_FEATURES,
+    SKEWED_FEATURES,
     create_model,
     evaluate_model,
     load_data,
-    prepare_features, SKEWED_FEATURES, SCALING_FEATURES,
+    prepare_features,
 )
 
 TRAIN_PATH = Path("../../../data/processed/predict_1h_data/encoded/train_data.csv")
@@ -39,7 +41,11 @@ def create_preprocessor():
 
     preprocessor = ColumnTransformer(
         transformers=[
-            ("power_and_scale", PowerTransformer(method="yeo-johnson", standardize=False), SKEWED_FEATURES),
+            (
+                "power_and_scale",
+                PowerTransformer(method="yeo-johnson", standardize=False),
+                SKEWED_FEATURES,
+            ),
             ("scale_only", StandardScaler(), SCALING_FEATURES),
         ],
         remainder="passthrough",
