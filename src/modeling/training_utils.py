@@ -2,8 +2,11 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
+from sklearn.compose import ColumnTransformer
 from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
 from sklearn.pipeline import Pipeline
+
+from src.modeling.experiment_tracker import save_experiment
 
 SKEWED_FEATURES = [
     "pm25",
@@ -194,3 +197,126 @@ def evaluate_model(
         "MAE": round(mean_absolute_error(y_test, y_pred), 4),
         "RMSE": round(root_mean_squared_error(y_test, y_pred), 4),
     }
+
+
+def create_preprocessor(transformer: Any, scaler: Any) -> ColumnTransformer:
+    """
+    Create a preprocessing pipeline for feature transformation and scaling.
+
+    Applies the specified transformer to skewed features and the scaler
+    to scaling features. Features not explicitly specified are passed
+    through unchanged.
+
+    Parameters
+    ----------
+    transformer : Any
+        Scikit-learn transformer applied to SKEWED_FEATURES.
+    scaler : Any
+        Scikit-learn scaler applied to SCALING_FEATURES.
+
+    Returns
+    -------
+    ColumnTransformer
+        Configured feature preprocessing transformer.
+    """
+    preprocessor = ColumnTransformer(
+        transformers=[
+            (
+                "power_and_scale",
+                transformer,
+                SKEWED_FEATURES,
+            ),
+            ("scale_only", scaler, SCALING_FEATURES),
+        ],
+        remainder="passthrough",
+    )
+
+    return preprocessor
+
+
+def main_pipeline(
+    removed_features,
+    model,
+    model_name,
+    transformer,
+    scaler,
+    predict_1h=True,
+    scaling_name="StandardScaler",
+    transformation_name="Yeo-Johnson",
+):
+    """
+    Execute the complete training and evaluation workflow.
+
+    Loads the appropriate training and testing datasets, prepares the
+    features and target variables, constructs a preprocessing and
+    modeling pipeline, trains the model, evaluates its
+    performance, and saves the experiment results.
+
+    Parameters
+    ----------
+    removed_features : list[str]
+        Names of columns to remove from the datasets.
+    model : Any
+        Scikit-learn estimator to train.
+    model_name : str
+        Name of the model for experiment tracking.
+    transformer : Any
+        Feature transformer used for skewed features.
+    scaler : Any
+        Feature scaler used for scaling features.
+    predict_1h : bool, default=True
+        Whether to train for 1-hour-ahead prediction.
+        If False, trains for 24-hour-ahead prediction.
+    scaling_name : str, default="StandardScaler"
+        Name of the scaling technique recorded in experiment results.
+    transformation_name : str, default="Yeo-Johnson"
+        Name of the transformation technique recorded in experiment results.
+
+    Returns
+    -------
+    dict[str, Any]
+        Experiment details containing the model name, number of features,
+        evaluation metrics, and preprocessing configuration when applicable.
+    """
+    if predict_1h:
+        train_path = Path(
+            "../../../data/processed/predict_1h_data/encoded/train_data.csv"
+        )
+        test_path = Path(
+            "../../../data/processed/predict_1h_data/encoded/test_data.csv"
+        )
+    else:
+        train_path = Path(
+            "../../../data/processed/predict_24h_data/encoded/train_data.csv"
+        )
+        test_path = Path(
+            "../../../data/processed/predict_24h_data/encoded/test_data.csv"
+        )
+
+    target = "pm25_target_1h" if predict_1h else "pm25_target_24h"
+
+    train_df, test_df = load_data(train_path, test_path, removed_features)
+
+    X_train, X_test, y_train, y_test = prepare_features(
+        train_df,
+        test_df,
+        target,
+    )
+
+    preprocessor = create_preprocessor(transformer, scaler)
+
+    model = create_model(preprocessor, model)
+
+    model.fit(X_train, y_train)
+
+    metrics = evaluate_model(model, X_test, y_test)
+
+    results = {
+        "model": model_name,
+        "num_of_features": len(X_train.columns),
+        "scaling": scaling_name,
+        "transformation": transformation_name,
+        **metrics,
+    }
+
+    save_experiment(results, "experiments/results.csv")

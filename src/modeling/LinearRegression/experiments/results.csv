@@ -14,3 +14,8 @@ LinearRegression,58,StandardScaler,Yeo-Johnson,0.8708,7.617,13.6289
 LinearRegression,58,StandardScaler,Yeo-Johnson,0.8708,7.6171,13.6279
 LinearRegression,54,StandardScaler,Yeo-Johnson,0.8708,7.6155,13.6277
 LinearRegression,50,StandardScaler,Yeo-Johnson,0.8707,7.6267,13.6344
+LinearRegression,54,StandardScaler,Yeo-Johnson,0.8708,7.6155,13.6277
+LinearRegression,54,StandardScaler,Yeo-Johnson,0.528,19.4483,26.0489
+LinearRegression,54,StandardScaler,Yeo-Johnson,0.528,19.4483,26.0489
+LinearRegression,54,StandardScaler,Yeo-Johnson,0.528,19.4483,26.0489
+LinearRegression,54,StandardScaler,Yeo-Johnson,0.8708,7.6155,13.6277
