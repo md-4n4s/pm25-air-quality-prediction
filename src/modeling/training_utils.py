@@ -5,6 +5,48 @@ import pandas as pd
 from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
 from sklearn.pipeline import Pipeline
 
+SKEWED_FEATURES = [
+    "pm25",
+    "pm25_lag_1h",
+    "pm25_lag_2h",
+    "pm25_lag_3h",
+    "pm25_lag_6h",
+    "pm25_lag_12h",
+    "pm25_roll_mean_3h",
+    "pm25_roll_mean_6h",
+    "pm25_roll_mean_12h",
+    "pm25_roll_mean_24h",
+    "pm25_roll_std_24h",
+    "pm25_roll_max_24h",
+    "pm25_roll_min_24h",
+    "dewpoint",
+    "boundary_layer_height",
+    "wind_speed",
+]
+
+SCALING_FEATURES = [
+    "pm25",
+    "pm25_lag_1h",
+    "pm25_lag_2h",
+    "pm25_lag_3h",
+    "pm25_lag_6h",
+    "pm25_lag_12h",
+    "pm25_roll_mean_3h",
+    "pm25_roll_mean_6h",
+    "pm25_roll_mean_12h",
+    "pm25_roll_mean_24h",
+    "pm25_roll_std_24h",
+    "pm25_roll_max_24h",
+    "pm25_roll_min_24h",
+    "temperature",
+    "dewpoint",
+    "wind_u",
+    "wind_v",
+    "boundary_layer_height",
+    "relative_humidity",
+    "wind_speed",
+]
+
 
 def load_data(
     train_path: Path, test_path: Path, removed_features: list[str]

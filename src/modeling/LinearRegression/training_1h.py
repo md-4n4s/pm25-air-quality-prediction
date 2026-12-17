@@ -9,7 +9,7 @@ from src.modeling.training_utils import (
     create_model,
     evaluate_model,
     load_data,
-    prepare_features,
+    prepare_features, SKEWED_FEATURES, SCALING_FEATURES,
 )
 
 TRAIN_PATH = Path("../../../data/processed/predict_1h_data/encoded/train_data.csv")
@@ -30,48 +30,6 @@ REMOVED_FEATURES = [
     "city_Quetta",
 ]
 
-POWER_FEATURES = [
-    "pm25",
-    "pm25_lag_1h",
-    "pm25_lag_2h",
-    "pm25_lag_3h",
-    "pm25_lag_6h",
-    "pm25_lag_12h",
-    "pm25_roll_mean_3h",
-    "pm25_roll_mean_6h",
-    "pm25_roll_mean_12h",
-    "pm25_roll_mean_24h",
-    "pm25_roll_std_24h",
-    "pm25_roll_max_24h",
-    "pm25_roll_min_24h",
-    "dewpoint",
-    "boundary_layer_height",
-    "wind_speed",
-]
-
-SCALING_FEATURES = [
-    "pm25",
-    "pm25_lag_1h",
-    "pm25_lag_2h",
-    "pm25_lag_3h",
-    "pm25_lag_6h",
-    "pm25_lag_12h",
-    "pm25_roll_mean_3h",
-    "pm25_roll_mean_6h",
-    "pm25_roll_mean_12h",
-    "pm25_roll_mean_24h",
-    "pm25_roll_std_24h",
-    "pm25_roll_max_24h",
-    "pm25_roll_min_24h",
-    "temperature",
-    "dewpoint",
-    "wind_u",
-    "wind_v",
-    "boundary_layer_height",
-    "relative_humidity",
-    "wind_speed",
-]
-
 MODEL_NAME = "LinearRegression"
 TRANSFORMATION_NAME = "Yeo-Johnson"
 SCALING_NAME = "StandardScaler"
@@ -81,7 +39,7 @@ def create_preprocessor():
 
     preprocessor = ColumnTransformer(
         transformers=[
-            ("power_and_scale", PowerTransformer(method="yeo-johnson", standardize=False), POWER_FEATURES),
+            ("power_and_scale", PowerTransformer(method="yeo-johnson", standardize=False), SKEWED_FEATURES),
             ("scale_only", StandardScaler(), SCALING_FEATURES),
         ],
         remainder="passthrough",
