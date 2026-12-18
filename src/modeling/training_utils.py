@@ -15,6 +15,7 @@ SKEWED_FEATURES = [
     "pm25_lag_3h",
     "pm25_lag_6h",
     "pm25_lag_12h",
+    "pm25_lag_24h",
     "pm25_roll_mean_3h",
     "pm25_roll_mean_6h",
     "pm25_roll_mean_12h",
@@ -23,6 +24,7 @@ SKEWED_FEATURES = [
     "pm25_roll_max_24h",
     "pm25_roll_min_24h",
     "dewpoint",
+    "precipitation",
     "boundary_layer_height",
     "wind_speed",
 ]
@@ -34,6 +36,7 @@ SCALING_FEATURES = [
     "pm25_lag_3h",
     "pm25_lag_6h",
     "pm25_lag_12h",
+    "pm25_lag_24h",
     "pm25_roll_mean_3h",
     "pm25_roll_mean_6h",
     "pm25_roll_mean_12h",
@@ -45,6 +48,7 @@ SCALING_FEATURES = [
     "dewpoint",
     "wind_u",
     "wind_v",
+    "precipitation",
     "boundary_layer_height",
     "relative_humidity",
     "wind_speed",
@@ -199,7 +203,7 @@ def evaluate_model(
     }
 
 
-def create_preprocessor(transformer: Any, scaler: Any) -> ColumnTransformer:
+def create_preprocessor(transformer: Any, scaler: Any, removed_features: list[str]) -> ColumnTransformer:
     """
     Create a preprocessing pipeline for feature transformation and scaling.
 
@@ -213,20 +217,25 @@ def create_preprocessor(transformer: Any, scaler: Any) -> ColumnTransformer:
         Scikit-learn transformer applied to SKEWED_FEATURES.
     scaler : Any
         Scikit-learn scaler applied to SCALING_FEATURES.
+    removed_features : list[str]
+        List of features removed.
 
     Returns
     -------
     ColumnTransformer
         Configured feature preprocessing transformer.
     """
+    skewed_features = [feature for feature in SKEWED_FEATURES if feature not in removed_features]
+    scaling_features = [feature for feature in SCALING_FEATURES if feature not in removed_features]
+
     preprocessor = ColumnTransformer(
         transformers=[
             (
                 "power_and_scale",
                 transformer,
-                SKEWED_FEATURES,
+                skewed_features,
             ),
-            ("scale_only", scaler, SCALING_FEATURES),
+            ("scale_only", scaler, scaling_features),
         ],
         remainder="passthrough",
     )
@@ -303,7 +312,7 @@ def main_pipeline(
         target,
     )
 
-    preprocessor = create_preprocessor(transformer, scaler)
+    preprocessor = create_preprocessor(transformer, scaler, removed_features)
 
     model = create_model(preprocessor, model)
 
